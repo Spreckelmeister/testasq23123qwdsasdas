@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mallis Zerlegen-Werkstatt</title>
+<style>
+  /* ============== RESET & BASE ============== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #FF8C42;
+    --primary-dark: #E56B1F;
+    --secondary: #4ECDC4;
+    --secondary-dark: #2BAB9E;
+    --accent: #FFE66D;
+    --bg: #FFFBF5;
+    --card: #FFFFFF;
+    --text: #2D3436;
+    --text-muted: #636E72;
+    --success: #6BCB77;
+    --error: #FF6B6B;
+    --border: #E8E8E8;
+    --shadow: 0 4px 12px rgba(0,0,0,0.08);
+    --shadow-hover: 0 6px 20px rgba(0,0,0,0.12);
+    --radius: 16px;
+  }
+  body {
+    font-family: 'Nunito', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  body.rtl { direction: rtl; }
+  
+  /* ============== LAYOUT ============== */
+  .app {
+    max-width: 720px;
+    margin: 0 auto;
+    background: var(--card);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  
+  /* ============== HEADER ============== */
+  .header {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+    color: white;
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .malli {
+    width: 64px;
+    height: 64px;
+    background: var(--card);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    flex-shrink: 0;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .header-text { flex: 1; min-width: 180px; }
+  .header h1 { font-size: 20px; font-weight: 800; margin-bottom: 2px; }
+  .header .subtitle { font-size: 14px; opacity: 0.9; }
+  
+  .header-controls {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+  }
+  .lang-select {
+    background: rgba(255,255,255,0.2);
+    color: white;
+    border: 2px solid rgba(255,255,255,0.3);
+    padding: 8px 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .lang-select option { color: var(--text); }
+  .icon-btn {
+    background: rgba(255,255,255,0.2);
+    border: 2px solid rgba(255,255,255,0.3);
+    color: white;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    transition: all 0.2s;
+  }
+  .icon-btn:hover { background: rgba(255,255,255,0.3); }
+  .icon-btn.active { background: var(--accent); color: var(--text); }
+  
+  /* ============== PROGRESS ============== */
+  .progress-bar {
+    background: rgba(255,255,255,0.2);
+    height: 6px;
+    width: 100%;
+    margin-top: 12px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    background: var(--accent);
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+  .stars-display {
+    display: flex;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .star-item {
+    font-size: 18px;
+    opacity: 0.3;
+    transition: all 0.3s;
+  }
+  .star-item.earned {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+  
+  /* ============== MAIN CONTENT ============== */
+  .main {
+    padding: 24px;
+    min-height: 400px;
+  }
+  
+  /* ============== SCREENS ============== */
+  .screen { display: none; animation: fadeIn 0.4s ease; }
+  .screen.active { display: block; }
+  
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  
+  /* ============== WELCOME SCREEN ============== */
+  .welcome-intro {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .welcome-intro .big-icon {
+    font-size: 72px;
+    margin-bottom: 16px;
+  }
+  .welcome-intro h2 {
+    font-size: 28px;
+    color: var(--primary-dark);
+    margin-bottom: 16px;
+  }
+  .welcome-intro p {
+    font-size: 16px;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+    max-width: 500px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .strategy-box {
+    background: var(--accent);
+    padding: 20px;
+    border-radius: var(--radius);
+    margin: 24px auto;
+    max-width: 500px;
+    text-align: center;
+    border: 3px solid var(--primary);
+  }
+  .strategy-box .formula {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--text);
+    margin: 8px 0;
+  }
+  .strategy-box .hint {
+    font-size: 14px;
+    color: var(--text-muted);
+  }
+  
+  /* ============== BUTTONS ============== */
+  .btn {
+    display: inline-block;
+    padding: 14px 28px;
+    font-size: 16px;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    text-align: center;
+  }
+  .btn:hover { transform: translateY(-2px); }
+  .btn:active { transform: translateY(0); }
+  .btn-primary {
+    background: var(--primary);
+    color: white;
+    box-shadow: 0 4px 0 var(--primary-dark);
+  }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-secondary {
+    background: var(--secondary);
+    color: white;
+    box-shadow: 0 4px 0 var(--secondary-dark);
+  }
+  .btn-secondary:hover { background: var(--secondary-dark); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border: 2px solid var(--border);
+  }
+  .btn-large {
+    padding: 18px 36px;
+    font-size: 18px;
+  }
+  .center { text-align: center; margin-top: 24px; }
+  
+  /* ============== TASK SCREEN ============== */
+  .task-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .task-counter {
+    background: var(--secondary);
+    color: white;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-weight: 700;
+    font-size: 14px;
+  }
+  .difficulty-badge {
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+  .difficulty-easy { background: #D4F4DD; color: #2E7D32; }
+  .difficulty-medium { background: #FFF4D4; color: #F57C00; }
+  .difficulty-hard { background: #FFD4D4; color: #C62828; }
+  
+  .task-box {
+    background: linear-gradient(135deg, #FFF7E6 0%, #FFE8CC 100%);
+    padding: 28px;
+    border-radius: var(--radius);
+    text-align: center;
+    margin-bottom: 24px;
+    border: 3px solid var(--primary);
+  }
+  .task-question {
+    font-size: 14px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .task-main {
+    font-size: 48px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+  
+  /* ============== ZERLEGEN-AREA ============== */
+  .zerlegen-area {
+    margin-bottom: 24px;
+  }
+  .step-label {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .step-number {
+    background: var(--secondary);
+    color: white;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+  
+  .decompose-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    justify-content: center;
+    background: white;
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+  }
+  .decompose-row .big-num {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--primary-dark);
+  }
+  .decompose-row .op {
+    font-size: 28px;
+    color: var(--text-muted);
+    font-weight: 700;
+  }
+  
+  .input-box {
+    width: 72px;
+    height: 56px;
+    font-size: 28px;
+    font-weight: 800;
+    text-align: center;
+    border: 3px solid var(--secondary);
+    border-radius: 10px;
+    color: var(--primary-dark);
+    background: white;
+    font-family: inherit;
+  }
+  .input-box:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 4px rgba(255, 140, 66, 0.2);
+  }
+  .input-box.correct {
+    border-color: var(--success);
+    background: #E8F5E9;
+  }
+  .input-box.incorrect {
+    border-color: var(--error);
+    background: #FFEBEE;
+    animation: shake 0.4s;
+  }
+  @keyframes shake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  
+  .partial-calc {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .partial-card {
+    background: white;
+    padding: 16px;
+    border-radius: 12px;
+    border: 2px solid var(--border);
+    text-align: center;
+  }
+  .partial-card .calc {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+  .partial-card .equals {
+    font-size: 24px;
+    color: var(--secondary-dark);
+    font-weight: 800;
+  }
+  
+  .sum-row {
+    background: linear-gradient(135deg, #E0F7F5 0%, #B2EBE5 100%);
+    padding: 20px;
+    border-radius: 12px;
+    text-align: center;
+    border: 3px solid var(--secondary);
+  }
+  .sum-row .big-num, .sum-row .op {
+    font-size: 32px;
+    font-weight: 800;
+    color: var(--secondary-dark);
+  }
+  
+  /* ============== FEEDBACK ============== */
+  .feedback {
+    display: none;
+    padding: 20px;
+    border-radius: var(--radius);
+    margin-top: 20px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 16px;
+  }
+  .feedback.show { display: block; animation: fadeIn 0.4s; }
+  .feedback.positive {
+    background: #E8F5E9;
+    color: #2E7D32;
+    border: 3px solid var(--success);
+  }
+  .feedback.hint {
+    background: #FFF4D4;
+    color: #F57C00;
+    border: 3px solid #FFB74D;
+  }
+  .feedback .icon { font-size: 32px; margin-bottom: 8px; }
+  
+  /* ============== NAVIGATION ============== */
+  .nav-buttons {
+    display: flex;
+    gap: 12px;
+    justify-content: space-between;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  .nav-buttons .btn { flex: 1; min-width: 120px; }
+  
+  /* ============== RESULT SCREEN ============== */
+  .result-screen {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .result-screen .trophy {
+    font-size: 96px;
+    margin-bottom: 16px;
+    animation: bounce 1s ease infinite alternate;
+  }
+  @keyframes bounce {
+    from { transform: translateY(0); }
+    to { transform: translateY(-10px); }
+  }
+  .result-screen h2 {
+    font-size: 32px;
+    color: var(--primary-dark);
+    margin-bottom: 12px;
+  }
+  .result-stars {
+    font-size: 48px;
+    margin: 16px 0;
+    letter-spacing: 4px;
+  }
+  .result-message {
+    font-size: 18px;
+    color: var(--text-muted);
+    max-width: 400px;
+    margin: 0 auto 20px;
+  }
+  .result-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    margin-top: 24px;
+    flex-wrap: wrap;
+  }
+  
+  /* ============== CHOICE BUTTONS ============== */
+  .choice-group {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin: 16px 0;
+  }
+  .choice-btn {
+    background: white;
+    border: 3px solid var(--border);
+    padding: 14px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    transition: all 0.2s;
+    color: var(--text);
+  }
+  .choice-btn:hover {
+    border-color: var(--primary);
+    background: #FFF7E6;
+  }
+  .choice-btn.selected {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: white;
+  }
+  
+  /* ============== RTL ADAPTATIONS ============== */
+  body.rtl .decompose-row,
+  body.rtl .sum-row { flex-direction: row-reverse; }
+  body.rtl .header { flex-direction: row-reverse; }
+  
+  /* ============== MOBILE ============== */
+  @media (max-width: 480px) {
+    .main { padding: 16px; }
+    .task-main { font-size: 36px; }
+    .header { padding: 16px; }
+    .header h1 { font-size: 16px; }
+    .partial-calc { grid-template-columns: 1fr; }
+    .nav-buttons .btn { min-width: 100%; }
+    .input-box { width: 60px; height: 48px; font-size: 22px; }
+  }
+  
+  /* ============== PRINT ============== */
+  @media print {
+    body { background: white; padding: 0; }
+    .app { box-shadow: none; }
+    .header-controls, .nav-buttons, .feedback, .icon-btn { display: none; }
+    .screen { display: block !important; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="malli">🐰</div>
+    <div class="header-text">
+      <h1 id="app-title">Mallis Zerlegen-Werkstatt</h1>
+      <div class="subtitle" id="app-subtitle">Die 7er- und 8er-Reihe knacken</div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+      <div class="stars-display" id="starsDisplay"></div>
+    </div>
+    <div class="header-controls">
+      <button class="icon-btn" id="audioBtn" aria-label="Audio" title="Audio an/aus">🔊</button>
+      <select class="lang-select" id="langSelect" aria-label="Sprache">
+        <option value="de">🇩🇪 DE</option>
+        <option value="en">🇬🇧 EN</option>
+        <option value="tr">🇹🇷 TR</option>
+        <option value="ar">🇸🇦 AR</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    
+    <!-- WELCOME -->
+    <div class="screen active" id="welcomeScreen">
+      <div class="welcome-intro">
+        <div class="big-icon">🧩</div>
+        <h2 id="welcomeTitle">Willkommen in der Zerlegen-Werkstatt!</h2>
+        <p id="welcomeText1">Schwere Mal-Aufgaben machen keinen Spaß? Ich zeige dir einen Super-Trick: Wir zerlegen sie in zwei leichte Aufgaben!</p>
+        
+        <div class="strategy-box">
+          <div id="strategyLabel" style="font-size:14px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;">So funktioniert's</div>
+          <div class="formula">7 × 8 = 5 × 8 + 2 × 8</div>
+          <div class="formula" style="font-size:20px;">= 40 + 16 = <span style="color:var(--primary-dark);">56</span></div>
+          <div class="hint" id="strategyHint">Aus einer schweren Aufgabe werden zwei leichte!</div>
+        </div>
+        
+        <p id="welcomeText2">Du löst 6 Aufgaben und sammelst dabei Sterne. Bereit?</p>
+        
+        <div class="center">
+          <button class="btn btn-primary btn-large" onclick="startExercise()" id="startBtn">
+            Los geht's! 🚀
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TASK -->
+    <div class="screen" id="taskScreen">
+      <div class="task-header">
+        <div class="task-counter"><span id="currentTask">1</span> / 6</div>
+        <div class="difficulty-badge" id="difficultyBadge">Leicht</div>
+      </div>
+
+      <div class="task-box">
+        <div class="task-question" id="taskQuestion">Rechne diese Aufgabe:</div>
+        <div class="task-main" id="taskMain">7 × 8</div>
+      </div>
+
+      <div class="zerlegen-area">
+        <!-- STEP 1: Zerlegung wählen -->
+        <div id="step1Block">
+          <div class="step-label">
+            <span class="step-number">1</span>
+            <span id="step1Label">Zerlege die erste Zahl:</span>
+          </div>
+          <div class="decompose-row">
+            <span class="big-num" id="decomposeNum">7</span>
+            <span class="op">=</span>
+            <span class="big-num" id="decomposePart1">5</span>
+            <span class="op">+</span>
+            <input type="number" class="input-box" id="decomposeInput" placeholder="?" min="0" max="9">
+          </div>
+        </div>
+
+        <!-- STEP 2: Teilaufgaben -->
+        <div id="step2Block" style="display:none;">
+          <div class="step-label">
+            <span class="step-number">2</span>
+            <span id="step2Label">Rechne die zwei leichten Aufgaben:</span>
+          </div>
+          <div class="partial-calc">
+            <div class="partial-card">
+              <div class="calc" id="partial1Calc">5 × 8</div>
+              <div>=</div>
+              <input type="number" class="input-box" id="partial1Input" placeholder="?">
+            </div>
+            <div class="partial-card">
+              <div class="calc" id="partial2Calc">2 × 8</div>
+              <div>=</div>
+              <input type="number" class="input-box" id="partial2Input" placeholder="?">
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: Zusammenzählen -->
+        <div id="step3Block" style="display:none;">
+          <div class="step-label">
+            <span class="step-number">3</span>
+            <span id="step3Label">Zähle beide Ergebnisse zusammen:</span>
+          </div>
+          <div class="sum-row">
+            <span class="big-num" id="sumPart1">40</span>
+            <span class="op">+</span>
+            <span class="big-num" id="sumPart2">16</span>
+            <span class="op">=</span>
+            <input type="number" class="input-box" id="sumInput" placeholder="?">
+          </div>
+        </div>
+      </div>
+
+      <div class="feedback" id="feedback">
+        <div class="icon" id="feedbackIcon">🎉</div>
+        <div id="feedbackText">Super gemacht!</div>
+      </div>
+
+      <div class="nav-buttons">
+        <button class="btn btn-ghost" onclick="skipTask()" id="skipBtn">Überspringen</button>
+        <button class="btn btn-primary" onclick="checkCurrentStep()" id="checkBtn">Prüfen ✓</button>
+      </div>
+    </div>
+
+    <!-- RESULT -->
+    <div class="screen" id="resultScreen">
+      <div class="result-screen">
+        <div class="trophy">🏆</div>
+        <h2 id="resultTitle">Geschafft!</h2>
+        <div class="result-stars" id="finalStars">⭐⭐⭐⭐⭐⭐</div>
+        <div class="result-message" id="resultMessage">Du bist ein Zerlegen-Profi! Die 7er- und 8er-Reihe haben keine Chance mehr gegen dich.</div>
+        <div class="result-actions">
+          <button class="btn btn-secondary" onclick="resetExercise()" id="restartBtn">Nochmal üben 🔄</button>
+          <button class="btn btn-primary" onclick="printWorksheet()" id="printBtn">Als PDF drucken 🖨️</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+// ============== STATE ==============
+let state = {
+  currentTaskIndex: 0,
+  currentStep: 1,
+  stars: 0,
+  attempts: 0,
+  lang: 'de',
+  audioEnabled: true,
+  progress: []
+};
+
+// ============== TASKS DATA ==============
+const tasks = [
+  { 
+    f1: 6, f2: 7, product: 42,
+    preset: { part1: 5, part2: 1, mult1: 35, mult2: 7 },
+    difficulty: 'easy',
+    guided: true
+  },
+  { 
+    f1: 7, f2: 8, product: 56,
+    preset: { part1: 5, part2: 2, mult1: 40, mult2: 16 },
+    difficulty: 'easy',
+    guided: true
+  },
+  { 
+    f1: 7, f2: 9, product: 63,
+    preset: { part1: 5, part2: 2, mult1: 45, mult2: 18 },
+    difficulty: 'medium',
+    guided: true
+  },
+  { 
+    f1: 8, f2: 9, product: 72,
+    preset: { part1: 5, part2: 3, mult1: 45, mult2: 27 },
+    difficulty: 'medium',
+    guided: true
+  },
+  { 
+    f1: 6, f2: 8, product: 48,
+    preset: null,
+    difficulty: 'hard',
+    guided: false
+  },
+  { 
+    f1: 8, f2: 7, product: 56,
+    preset: null,
+    difficulty: 'hard',
+    guided: false
+  }
+];
+
+// ============== TRANSLATIONS ==============
+const i18n = {
+  de: {
+    title: "Mallis Zerlegen-Werkstatt",
+    subtitle: "Die 7er- und 8er-Reihe knacken",
+    welcomeTitle: "Willkommen in der Zerlegen-Werkstatt!",
+    welcomeText1: "Schwere Mal-Aufgaben machen keinen Spaß? Ich zeige dir einen Super-Trick: Wir zerlegen sie in zwei leichte Aufgaben!",
+    welcomeText2: "Du löst 6 Aufgaben und sammelst dabei Sterne. Bereit?",
+    strategyLabel: "So funktioniert's",
+    strategyHint: "Aus einer schweren Aufgabe werden zwei leichte!",
+    startBtn: "Los geht's! 🚀",
+    taskQuestion: "Rechne diese Aufgabe:",
+    step1Label: "Zerlege die erste Zahl:",
+    step2Label: "Rechne die zwei leichten Aufgaben:",
+    step3Label: "Zähle beide Ergebnisse zusammen:",
+    checkBtn: "Prüfen ✓",
+    skipBtn: "Überspringen",
+    nextBtn: "Weiter →",
+    difficulty_easy: "Leicht",
+    difficulty_medium: "Mittel",
+    difficulty_hard: "Profi",
+    feedback_correct: "Super gemacht! 🎉",
+    feedback_partial: "Gut, weiter so! 👍",
+    feedback_wrong: "Probier's nochmal!",
+    feedback_step1_correct: "Richtig zerlegt! Jetzt die beiden leichten Aufgaben.",
+    feedback_step2_correct: "Beide Teilaufgaben stimmen! Jetzt zusammenzählen.",
+    feedback_step3_correct: "Perfekt! Das ist die Lösung!",
+    hint_wrong_decomp: "Tipp: 5 + ? muss {num} ergeben.",
+    hint_wrong_partial: "Schau nochmal: Was ist {a} × {b}?",
+    hint_wrong_sum: "Addiere die beiden Ergebnisse genau.",
+    resultTitle: "Geschafft!",
+    resultMessage_all: "Du bist ein Zerlegen-Profi! Die 7er- und 8er-Reihe haben keine Chance mehr gegen dich.",
+    resultMessage_most: "Stark gemacht! Du beherrschst das Zerlegen richtig gut.",
+    resultMessage_some: "Guter Anfang! Übung macht den Meister – probier's nochmal.",
+    restartBtn: "Nochmal üben 🔄",
+    printBtn: "Als PDF drucken 🖨️",
+    audioOn: "Audio aus",
+    audioOff: "Audio an",
+    // AUDIO TEXTS (plain, no emoji, für TTS)
+    audio_welcome: "Willkommen in Mallis Zerlegen-Werkstatt! Schwere Mal-Aufgaben zerlegen wir in zwei leichte. Bereit?",
+    audio_task: "Aufgabe {num}: Rechne {f1} mal {f2}. Zerlege die Zahl und löse Schritt für Schritt.",
+    audio_correct: "Super gemacht!",
+    audio_wrong: "Probier es nochmal."
+  },
+  en: {
+    title: "Malli's Split-it Workshop",
+    subtitle: "Crack the 7s and 8s times tables",
+    welcomeTitle: "Welcome to the Split-it Workshop!",
+    welcomeText1: "Hard multiplication no fun? I'll show you a super trick: we split them into two easy tasks!",
+    welcomeText2: "You'll solve 6 tasks and collect stars. Ready?",
+    strategyLabel: "How it works",
+    strategyHint: "Turn one hard task into two easy ones!",
+    startBtn: "Let's go! 🚀",
+    taskQuestion: "Solve this:",
+    step1Label: "Split the first number:",
+    step2Label: "Solve the two easy tasks:",
+    step3Label: "Add both results together:",
+    checkBtn: "Check ✓",
+    skipBtn: "Skip",
+    nextBtn: "Next →",
+    difficulty_easy: "Easy",
+    difficulty_medium: "Medium",
+    difficulty_hard: "Pro",
+    feedback_correct: "Well done! 🎉",
+    feedback_partial: "Good, keep going! 👍",
+    feedback_wrong: "Try again!",
+    feedback_step1_correct: "Nicely split! Now the two easy tasks.",
+    feedback_step2_correct: "Both parts correct! Now add them up.",
+    feedback_step3_correct: "Perfect! That's the answer!",
+    hint_wrong_decomp: "Tip: 5 + ? must equal {num}.",
+    hint_wrong_partial: "Check: what is {a} × {b}?",
+    hint_wrong_sum: "Add the two results exactly.",
+    resultTitle: "You did it!",
+    resultMessage_all: "You're a split-it pro! The 7s and 8s don't stand a chance.",
+    resultMessage_most: "Strong work! You've got the split-it strategy down.",
+    resultMessage_some: "Good start! Practice makes perfect — try again.",
+    restartBtn: "Practice again 🔄",
+    printBtn: "Print as PDF 🖨️",
+    audioOn: "Audio off",
+    audioOff: "Audio on",
+    audio_welcome: "Welcome to Malli's Split-it Workshop. We'll split hard multiplication into two easy tasks. Ready?",
+    audio_task: "Task {num}: Solve {f1} times {f2}. Split the number and solve step by step.",
+    audio_correct: "Well done!",
+    audio_wrong: "Try again."
+  },
+  tr: {
+    title: "Malli'nin Parçalama Atölyesi",
+    subtitle: "7 ve 8 çarpım tablolarını çöz",
+    welcomeTitle: "Parçalama Atölyesi'ne hoş geldin!",
+    welcomeText1: "Zor çarpma işlemleri mi? Sana süper bir numara göstereceğim: Onları iki kolay işleme parçalıyoruz!",
+    welcomeText2: "6 soru çözeceksin ve yıldız toplayacaksın. Hazır mısın?",
+    strategyLabel: "Nasıl çalışır",
+    strategyHint: "Bir zor işlemden iki kolay işlem yapılır!",
+    startBtn: "Başlayalım! 🚀",
+    taskQuestion: "Bu işlemi çöz:",
+    step1Label: "İlk sayıyı parçala:",
+    step2Label: "İki kolay işlemi çöz:",
+    step3Label: "Her iki sonucu topla:",
+    checkBtn: "Kontrol et ✓",
+    skipBtn: "Atla",
+    nextBtn: "İleri →",
+    difficulty_easy: "Kolay",
+    difficulty_medium: "Orta",
+    difficulty_hard: "Profesyonel",
+    feedback_correct: "Aferin! 🎉",
+    feedback_partial: "Güzel, devam et! 👍",
+    feedback_wrong: "Tekrar dene!",
+    feedback_step1_correct: "Güzel parçaladın! Şimdi iki kolay işlem.",
+    feedback_step2_correct: "İki parça da doğru! Şimdi topla.",
+    feedback_step3_correct: "Mükemmel! Sonuç bu!",
+    hint_wrong_decomp: "İpucu: 5 + ? = {num} olmalı.",
+    hint_wrong_partial: "Bak: {a} × {b} nedir?",
+    hint_wrong_sum: "İki sonucu doğru topla.",
+    resultTitle: "Başardın!",
+    resultMessage_all: "Parçalama ustası oldun! 7 ve 8 çarpım tabloları artık seninle baş edemez.",
+    resultMessage_most: "Çok iyi! Parçalama stratejisini öğrendin.",
+    resultMessage_some: "İyi bir başlangıç! Pratik yaparak daha iyi olursun.",
+    restartBtn: "Tekrar çalış 🔄",
+    printBtn: "PDF olarak yazdır 🖨️",
+    audioOn: "Ses kapalı",
+    audioOff: "Ses açık",
+    audio_welcome: "Malli'nin Parçalama Atölyesi'ne hoş geldin. Zor çarpma işlemlerini iki kolay işleme parçalıyoruz. Hazır mısın?",
+    audio_task: "Soru {num}: {f1} çarpı {f2} işlemini çöz. Sayıyı parçala ve adım adım çöz.",
+    audio_correct: "Aferin!",
+    audio_wrong: "Tekrar dene."
+  },
+  ar: {
+    title: "ورشة التفكيك مع مالي",
+    subtitle: "أتقن جداول الضرب 7 و 8",
+    welcomeTitle: "أهلاً بك في ورشة التفكيك!",
+    welcomeText1: "عمليات الضرب الصعبة مملة؟ سأعلّمك حيلة رائعة: نقسّمها إلى عمليتين سهلتين!",
+    welcomeText2: "ستحل 6 مسائل وتجمع النجوم. هل أنت مستعد؟",
+    strategyLabel: "كيف تعمل",
+    strategyHint: "حوّل عملية صعبة إلى عمليتين سهلتين!",
+    startBtn: "هيا نبدأ! 🚀",
+    taskQuestion: "احسب هذه العملية:",
+    step1Label: "فكّك الرقم الأول:",
+    step2Label: "احسب العمليتين السهلتين:",
+    step3Label: "اجمع النتيجتين:",
+    checkBtn: "تحقق ✓",
+    skipBtn: "تخطي",
+    nextBtn: "التالي →",
+    difficulty_easy: "سهل",
+    difficulty_medium: "متوسط",
+    difficulty_hard: "محترف",
+    feedback_correct: "أحسنت! 🎉",
+    feedback_partial: "جيد، استمر! 👍",
+    feedback_wrong: "حاول مرة أخرى!",
+    feedback_step1_correct: "تفكيك جيد! الآن العمليتان السهلتان.",
+    feedback_step2_correct: "كلا الجزأين صحيحان! الآن اجمعهما.",
+    feedback_step3_correct: "ممتاز! هذه هي الإجابة!",
+    hint_wrong_decomp: "تلميح: 5 + ? يجب أن يساوي {num}.",
+    hint_wrong_partial: "انظر: كم يساوي {a} × {b}؟",
+    hint_wrong_sum: "اجمع النتيجتين بدقة.",
+    resultTitle: "نجحت!",
+    resultMessage_all: "أنت محترف في التفكيك! جداول 7 و 8 لم تعد صعبة عليك.",
+    resultMessage_most: "عمل رائع! أتقنت استراتيجية التفكيك.",
+    resultMessage_some: "بداية جيدة! التدريب يصنع المعجزات - جرب مرة أخرى.",
+    restartBtn: "تدرب مرة أخرى 🔄",
+    printBtn: "طباعة كـ PDF 🖨️",
+    audioOn: "إيقاف الصوت",
+    audioOff: "تشغيل الصوت",
+    audio_welcome: "أهلاً بك في ورشة التفكيك مع مالي. سنقسم عمليات الضرب الصعبة إلى عمليتين سهلتين. هل أنت مستعد؟",
+    audio_task: "المسألة {num}: احسب {f1} ضرب {f2}. فكّك الرقم وحل خطوة بخطوة.",
+    audio_correct: "أحسنت!",
+    audio_wrong: "حاول مرة أخرى."
+  }
+};
+
+// ============== AUDIO (Web Speech API) ==============
+function speak(text) {
+  if (!state.audioEnabled || !text) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const langMap = { de: 'de-DE', en: 'en-US', tr: 'tr-TR', ar: 'ar-SA' };
+    utter.lang = langMap[state.lang] || 'de-DE';
+    utter.rate = 0.95;
+    utter.pitch = 1.1;
+    window.speechSynthesis.speak(utter);
+  } catch(e) { console.warn('TTS not available:', e); }
+}
+
+function t(key, replacements = {}) {
+  let text = i18n[state.lang]?.[key] || i18n.de[key] || key;
+  Object.keys(replacements).forEach(k => {
+    text = text.replace(`{${k}}`, replacements[k]);
+  });
+  return text;
+}
+
+// ============== LANGUAGE ==============
+function setLanguage(lang) {
+  state.lang = lang;
+  document.documentElement.lang = lang;
+  document.body.classList.toggle('rtl', lang === 'ar');
+  saveState();
+  updateAllText();
+}
+
+function updateAllText() {
+  // Static texts
+  document.getElementById('app-title').textContent = t('title');
+  document.getElementById('app-subtitle').textContent = t('subtitle');
+  document.getElementById('welcomeTitle').textContent = t('welcomeTitle');
+  document.getElementById('welcomeText1').textContent = t('welcomeText1');
+  document.getElementById('welcomeText2').textContent = t('welcomeText2');
+  document.getElementById('strategyLabel').textContent = t('strategyLabel');
+  document.getElementById('strategyHint').textContent = t('strategyHint');
+  document.getElementById('startBtn').textContent = t('startBtn');
+  document.getElementById('taskQuestion').textContent = t('taskQuestion');
+  document.getElementById('step1Label').textContent = t('step1Label');
+  document.getElementById('step2Label').textContent = t('step2Label');
+  document.getElementById('step3Label').textContent = t('step3Label');
+  document.getElementById('checkBtn').textContent = t('checkBtn');
+  document.getElementById('skipBtn').textContent = t('skipBtn');
+  document.getElementById('restartBtn').textContent = t('restartBtn');
+  document.getElementById('printBtn').textContent = t('printBtn');
+  document.getElementById('resultTitle').textContent = t('resultTitle');
+  
+  // Task-specific
+  if (document.getElementById('taskScreen').classList.contains('active')) {
+    renderDifficultyBadge();
+  }
+}
+
+// ============== STORAGE ==============
+function saveState() {
+  try {
+    localStorage.setItem('malli_zerlegen', JSON.stringify({
+      lang: state.lang,
+      audioEnabled: state.audioEnabled,
+      stars: state.stars,
+      progress: state.progress
+    }));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('malli_zerlegen') || '{}');
+    if (saved.lang) state.lang = saved.lang;
+    if (typeof saved.audioEnabled === 'boolean') state.audioEnabled = saved.audioEnabled;
+    // Fortschritt NICHT wiederherstellen (fresh run pro Session)
+  } catch(e) {}
+}
+
+// ============== NAVIGATION ==============
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function startExercise() {
+  state.currentTaskIndex = 0;
+  state.currentStep = 1;
+  state.stars = 0;
+  state.attempts = 0;
+  state.progress = [];
+  updateProgressBar();
+  renderStarsDisplay();
+  loadCurrentTask();
+  showScreen('taskScreen');
+  speak(t('audio_task', { num: 1, f1: tasks[0].f1, f2: tasks[0].f2 }));
+}
+
+function resetExercise() {
+  state.currentTaskIndex = 0;
+  state.currentStep = 1;
+  state.stars = 0;
+  state.progress = [];
+  saveState();
+  showScreen('welcomeScreen');
+  updateProgressBar();
+  renderStarsDisplay();
+}
+
+// ============== TASK LOGIC ==============
+function loadCurrentTask() {
+  const task = tasks[state.currentTaskIndex];
+  state.currentStep = 1;
+  state.attempts = 0;
+
+  // Reset UI
+  document.getElementById('currentTask').textContent = state.currentTaskIndex + 1;
+  document.getElementById('taskMain').textContent = `${task.f1} × ${task.f2}`;
+  document.getElementById('decomposeNum').textContent = task.f1;
+  
+  // Step 1
+  document.getElementById('step1Block').style.display = 'block';
+  document.getElementById('step2Block').style.display = 'none';
+  document.getElementById('step3Block').style.display = 'none';
+  
+  // Fill preset or ask for decomposition choice
+  if (task.guided && task.preset) {
+    document.getElementById('decomposePart1').textContent = task.preset.part1;
+    document.getElementById('partial1Calc').textContent = `${task.preset.part1} × ${task.f2}`;
+    document.getElementById('partial2Calc').textContent = `${task.preset.part2} × ${task.f2}`;
+    document.getElementById('sumPart1').textContent = task.preset.mult1;
+    document.getElementById('sumPart2').textContent = task.preset.mult2;
+  } else {
+    // Für "hard" Aufgaben: Kind entscheidet selbst, wir nehmen Standard-5er-Zerlegung
+    const part1 = 5;
+    const part2 = task.f1 - 5;
+    document.getElementById('decomposePart1').textContent = part1;
+    document.getElementById('partial1Calc').textContent = `${part1} × ${task.f2}`;
+    document.getElementById('partial2Calc').textContent = `${part2} × ${task.f2}`;
+    document.getElementById('sumPart1').textContent = part1 * task.f2;
+    document.getElementById('sumPart2').textContent = part2 * task.f2;
+  }
+
+  // Reset inputs
+  ['decomposeInput', 'partial1Input', 'partial2Input', 'sumInput'].forEach(id => {
+    const el = document.getElementById(id);
+    el.value = '';
+    el.classList.remove('correct', 'incorrect');
+    el.disabled = false;
+  });
+
+  hideFeedback();
+  renderDifficultyBadge();
+  document.getElementById('checkBtn').textContent = t('checkBtn');
+  
+  // Focus erstes Input
+  setTimeout(() => document.getElementById('decomposeInput').focus(), 100);
+}
+
+function renderDifficultyBadge() {
+  const task = tasks[state.currentTaskIndex];
+  const badge = document.getElementById('difficultyBadge');
+  badge.textContent = t(`difficulty_${task.difficulty}`);
+  badge.className = 'difficulty-badge difficulty-' + task.difficulty;
+}
+
+// ============== STEP CHECK ==============
+function checkCurrentStep() {
+  const task = tasks[state.currentTaskIndex];
+  state.attempts++;
+
+  if (state.currentStep === 1) {
+    const val = parseInt(document.getElementById('decomposeInput').value);
+    const expected = task.f1 - 5;
+    if (val === expected) {
+      document.getElementById('decomposeInput').classList.add('correct');
+      document.getElementById('decomposeInput').disabled = true;
+      showFeedback('positive', t('feedback_step1_correct'));
+      speak(t('audio_correct'));
+      setTimeout(() => {
+        document.getElementById('step2Block').style.display = 'block';
+        hideFeedback();
+        state.currentStep = 2;
+        document.getElementById('partial1Input').focus();
+      }, 1200);
+    } else {
+      document.getElementById('decomposeInput').classList.add('incorrect');
+      showFeedback('hint', t('hint_wrong_decomp', { num: task.f1 }));
+      speak(t('audio_wrong'));
+      setTimeout(() => {
+        document.getElementById('decomposeInput').classList.remove('incorrect');
+        document.getElementById('decomposeInput').value = '';
+        hideFeedback();
+      }, 2000);
+    }
+  } else if (state.currentStep === 2) {
+    const val1 = parseInt(document.getElementById('partial1Input').value);
+    const val2 = parseInt(document.getElementById('partial2Input').value);
+    const expected1 = 5 * task.f2;
+    const expected2 = (task.f1 - 5) * task.f2;
+    const ok1 = val1 === expected1;
+    const ok2 = val2 === expected2;
+    
+    document.getElementById('partial1Input').classList.toggle('correct', ok1);
+    document.getElementById('partial1Input').classList.toggle('incorrect', !ok1);
+    document.getElementById('partial2Input').classList.toggle('correct', ok2);
+    document.getElementById('partial2Input').classList.toggle('incorrect', !ok2);
+    
+    if (ok1 && ok2) {
+      document.getElementById('partial1Input').disabled = true;
+      document.getElementById('partial2Input').disabled = true;
+      showFeedback('positive', t('feedback_step2_correct'));
+      speak(t('audio_correct'));
+      setTimeout(() => {
+        document.getElementById('step3Block').style.display = 'block';
+        hideFeedback();
+        state.currentStep = 3;
+        document.getElementById('sumInput').focus();
+      }, 1200);
+    } else {
+      showFeedback('hint', ok1 ? 
+        t('hint_wrong_partial', { a: task.f1 - 5, b: task.f2 }) :
+        t('hint_wrong_partial', { a: 5, b: task.f2 }));
+      speak(t('audio_wrong'));
+      setTimeout(() => {
+        if (!ok1) {
+          document.getElementById('partial1Input').classList.remove('incorrect');
+          document.getElementById('partial1Input').value = '';
+        }
+        if (!ok2) {
+          document.getElementById('partial2Input').classList.remove('incorrect');
+          document.getElementById('partial2Input').value = '';
+        }
+        hideFeedback();
+      }, 2200);
+    }
+  } else if (state.currentStep === 3) {
+    const val = parseInt(document.getElementById('sumInput').value);
+    if (val === task.product) {
+      document.getElementById('sumInput').classList.add('correct');
+      document.getElementById('sumInput').disabled = true;
+      showFeedback('positive', t('feedback_step3_correct'));
+      speak(t('audio_correct'));
+      
+      // Stern vergeben: 1 Stern pro Aufgabe, wenn nicht zu viele Versuche
+      if (state.attempts <= 3) {
+        state.stars++;
+        renderStarsDisplay();
+      }
+      state.progress.push({ task: state.currentTaskIndex, correct: true, attempts: state.attempts });
+      saveState();
+      
+      document.getElementById('checkBtn').textContent = t('nextBtn');
+      document.getElementById('checkBtn').onclick = goToNextTask;
+    } else {
+      document.getElementById('sumInput').classList.add('incorrect');
+      showFeedback('hint', t('hint_wrong_sum'));
+      speak(t('audio_wrong'));
+      setTimeout(() => {
+        document.getElementById('sumInput').classList.remove('incorrect');
+        document.getElementById('sumInput').value = '';
+        hideFeedback();
+      }, 2000);
+    }
+  }
+}
+
+function goToNextTask() {
+  document.getElementById('checkBtn').onclick = checkCurrentStep;
+  state.currentTaskIndex++;
+  updateProgressBar();
+  
+  if (state.currentTaskIndex >= tasks.length) {
+    showResult();
+  } else {
+    loadCurrentTask();
+    const task = tasks[state.currentTaskIndex];
+    speak(t('audio_task', { num: state.currentTaskIndex + 1, f1: task.f1, f2: task.f2 }));
+  }
+}
+
+function skipTask() {
+  state.progress.push({ task: state.currentTaskIndex, skipped: true });
+  saveState();
+  state.currentTaskIndex++;
+  updateProgressBar();
+  if (state.currentTaskIndex >= tasks.length) {
+    showResult();
+  } else {
+    loadCurrentTask();
+  }
+}
+
+// ============== FEEDBACK ==============
+function showFeedback(type, text) {
+  const el = document.getElementById('feedback');
+  el.className = 'feedback show ' + (type === 'positive' ? 'positive' : 'hint');
+  document.getElementById('feedbackIcon').textContent = type === 'positive' ? '🎉' : '💡';
+  document.getElementById('feedbackText').textContent = text;
+}
+
+function hideFeedback() {
+  document.getElementById('feedback').classList.remove('show');
+}
+
+// ============== PROGRESS ==============
+function updateProgressBar() {
+  const pct = (state.currentTaskIndex / tasks.length) * 100;
+  document.getElementById('progressFill').style.width = pct + '%';
+}
+
+function renderStarsDisplay() {
+  const container = document.getElementById('starsDisplay');
+  container.innerHTML = '';
+  for (let i = 0; i < tasks.length; i++) {
+    const star = document.createElement('span');
+    star.className = 'star-item' + (i < state.stars ? ' earned' : '');
+    star.textContent = '⭐';
+    container.appendChild(star);
+  }
+}
+
+// ============== RESULT ==============
+function showResult() {
+  document.getElementById('finalStars').textContent = '⭐'.repeat(state.stars) + '☆'.repeat(tasks.length - state.stars);
+  let msgKey;
+  if (state.stars === tasks.length) msgKey = 'resultMessage_all';
+  else if (state.stars >= 4) msgKey = 'resultMessage_most';
+  else msgKey = 'resultMessage_some';
+  document.getElementById('resultMessage').textContent = t(msgKey);
+  showScreen('resultScreen');
+  updateProgressBar();
+}
+
+function printWorksheet() {
+  window.print();
+}
+
+// ============== AUDIO TOGGLE ==============
+function toggleAudio() {
+  state.audioEnabled = !state.audioEnabled;
+  const btn = document.getElementById('audioBtn');
+  btn.textContent = state.audioEnabled ? '🔊' : '🔇';
+  btn.classList.toggle('active', state.audioEnabled);
+  saveState();
+  if (state.audioEnabled) {
+    speak(t('audio_welcome'));
+  } else {
+    window.speechSynthesis.cancel();
+  }
+}
+
+// ============== INIT ==============
+function init() {
+  loadState();
+  document.getElementById('langSelect').value = state.lang;
+  document.getElementById('langSelect').addEventListener('change', (e) => setLanguage(e.target.value));
+  document.getElementById('audioBtn').addEventListener('click', toggleAudio);
+  document.getElementById('audioBtn').classList.toggle('active', state.audioEnabled);
+  document.getElementById('audioBtn').textContent = state.audioEnabled ? '🔊' : '🔇';
+  
+  // Enter-Taste für "Prüfen"
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && document.getElementById('taskScreen').classList.contains('active')) {
+      checkCurrentStep();
+    }
+  });
+  
+  setLanguage(state.lang);
+  updateProgressBar();
+  renderStarsDisplay();
+}
+
+init();
+</script>
+
+</body>
+</html>
